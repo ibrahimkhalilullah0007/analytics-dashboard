@@ -13,6 +13,7 @@ import {
   summarisePages,
 } from "./logic";
 import type { PageSortKey } from "./logic";
+import Journey from "./Journey";
 
 type RangeKey = 7 | 30 | 90;
 type MetricKey = "visitors" | "sessions" | "conversions";
@@ -248,7 +249,17 @@ export default function App() {
         </div>
       </header>
 
-      <section className="summaryStrip" aria-label="Period summary">
+      <Journey />
+
+      <nav className="sectionNav" aria-label="Dashboard sections">
+        <span className="sectionNavRange">Last {range} days, sample data</span>
+        <a href="#overview">Overview</a>
+        <a href="#trend">Trend</a>
+        <a href="#channels">Channels</a>
+        <a href="#pages">Top pages</a>
+      </nav>
+
+      <section className="summaryStrip" id="overview" aria-label="Period summary">
         <div>
           <span>Best day</span>
           <strong>
@@ -288,7 +299,7 @@ export default function App() {
       </section>
 
       <main className="grid">
-        <section className="panel wide">
+        <section className="panel wide" id="trend">
           <div className="panelHead">
             <div>
               <h2>{metricMeta[metric].label} trend</h2>
@@ -308,7 +319,26 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="chartWrap" key={String(range) + metric}>
+          <p className="chartHint" id="chartKeyboardHint">
+            Tip: select the chart, then use the left and right arrow keys to inspect one day at a time.
+          </p>
+          <div
+            className="chartWrap"
+            key={String(range) + metric}
+            tabIndex={0}
+            role="application"
+            aria-describedby="chartKeyboardHint"
+            aria-label={"Inspect daily " + metricMeta[metric].label.toLowerCase() + " with arrow keys"}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              const step = event.key === "ArrowRight" ? 1 : -1;
+              setHoverIndex((currentIndex) => {
+                const start = currentIndex === null ? (step > 0 ? 0 : current.length - 1) : currentIndex + step;
+                return Math.min(current.length - 1, Math.max(0, start));
+              });
+            }}
+          >
             <svg
               viewBox={"0 0 " + chartWidth + " " + chartHeight}
               className="chart"
@@ -396,6 +426,18 @@ export default function App() {
               </div>
             )}
           </div>
+          <p className="chartReadout" aria-live="polite">
+            {hoverRecord
+              ? hoverRecord.label +
+                ": " +
+                formatNumber(hoverRecord.visitors) +
+                " visitors, " +
+                formatNumber(hoverRecord.sessions) +
+                " sessions, " +
+                formatNumber(hoverRecord.conversions) +
+                " conversions."
+              : "No day selected yet. Move across the chart or use the arrow keys."}
+          </p>
           <div className="insight">
             <strong>Reading the period</strong>
             <p>
@@ -407,7 +449,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="panel">
+        <section className="panel" id="channels">
           <div className="panelHead">
             <div>
               <h2>Traffic channels</h2>
@@ -573,20 +615,31 @@ export default function App() {
           </p>
         </section>
 
-        <section className="panel wide">
+        <section className="panel wide" id="pages">
           <div className="panelHead">
             <div>
               <h2>Top pages</h2>
               <p>Search by title, path or section. Select a column heading to sort the table.</p>
             </div>
-            <label className="searchBox">
-              <span>Search pages</span>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Try pricing, blog or services"
-              />
-            </label>
+            <div className="searchWrap">
+              <label className="searchBox">
+                <span>Search pages</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Try pricing, blog or services"
+                />
+              </label>
+              {search !== "" && (
+                <button type="button" className="clearSearch" onClick={() => setSearch("")}>
+                  Clear search
+                </button>
+              )}
+              <small className="searchCount" aria-live="polite">
+                {visiblePages.length} of {pages.length} sample pages shown
+              </small>
+            </div>
           </div>
           {visiblePages.length === 0 ? (
             <div className="empty">
@@ -603,27 +656,82 @@ export default function App() {
                   <tr>
                     <th>Page</th>
                     <th>
-                      <button type="button" className="sortButton" onClick={() => toggleSort("views")}>
+                      <button
+                        type="button"
+                        className="sortButton"
+                        aria-pressed={sortKey === "views"}
+                        aria-label={
+                          "Sort by views" +
+                          (sortKey === "views"
+                            ? ", currently " + (sortDirection === "desc" ? "highest first" : "lowest first")
+                            : "")
+                        }
+                        onClick={() => toggleSort("views")}
+                      >
                         {sortLabel("views", "Views")}
                       </button>
                     </th>
                     <th>
-                      <button type="button" className="sortButton" onClick={() => toggleSort("uniqueVisitors")}>
+                      <button
+                        type="button"
+                        className="sortButton"
+                        aria-pressed={sortKey === "uniqueVisitors"}
+                        aria-label={
+                          "Sort by unique visitors" +
+                          (sortKey === "uniqueVisitors"
+                            ? ", currently " + (sortDirection === "desc" ? "highest first" : "lowest first")
+                            : "")
+                        }
+                        onClick={() => toggleSort("uniqueVisitors")}
+                      >
                         {sortLabel("uniqueVisitors", "Unique visitors")}
                       </button>
                     </th>
                     <th>
-                      <button type="button" className="sortButton" onClick={() => toggleSort("conversions")}>
+                      <button
+                        type="button"
+                        className="sortButton"
+                        aria-pressed={sortKey === "conversions"}
+                        aria-label={
+                          "Sort by conversions" +
+                          (sortKey === "conversions"
+                            ? ", currently " + (sortDirection === "desc" ? "highest first" : "lowest first")
+                            : "")
+                        }
+                        onClick={() => toggleSort("conversions")}
+                      >
                         {sortLabel("conversions", "Conversions")}
                       </button>
                     </th>
                     <th>
-                      <button type="button" className="sortButton" onClick={() => toggleSort("conversionRate")}>
+                      <button
+                        type="button"
+                        className="sortButton"
+                        aria-pressed={sortKey === "conversionRate"}
+                        aria-label={
+                          "Sort by conversion rate" +
+                          (sortKey === "conversionRate"
+                            ? ", currently " + (sortDirection === "desc" ? "highest first" : "lowest first")
+                            : "")
+                        }
+                        onClick={() => toggleSort("conversionRate")}
+                      >
                         {sortLabel("conversionRate", "Conversion rate")}
                       </button>
                     </th>
                     <th>
-                      <button type="button" className="sortButton" onClick={() => toggleSort("bounceRate")}>
+                      <button
+                        type="button"
+                        className="sortButton"
+                        aria-pressed={sortKey === "bounceRate"}
+                        aria-label={
+                          "Sort by bounce rate" +
+                          (sortKey === "bounceRate"
+                            ? ", currently " + (sortDirection === "desc" ? "highest first" : "lowest first")
+                            : "")
+                        }
+                        onClick={() => toggleSort("bounceRate")}
+                      >
                         {sortLabel("bounceRate", "Bounce rate")}
                       </button>
                     </th>

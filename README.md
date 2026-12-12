@@ -10,6 +10,18 @@ Source code: https://github.com/ibrahimkhalilullah0007/analytics-dashboard
 
 This dashboard shows how a website is performing at a glance. It presents visitors, sessions, conversions, channels, devices and the pages that bring people in. Choosing a different date range rebuilds every chart, table and total together, and every key number is compared with the matching period before it, so the story stays consistent across the whole page.
 
+## Customer journey
+
+Who it is for: a product or growth analyst who needs trend, channel mix and top pages in one fast read.
+
+1. Pick the last 7, 30 or 90 days and every card, chart and table rebuilds from the same sample dataset.
+2. Read visitors, sessions, conversions, conversion rate, bounce rate and average session length, each compared with the period before.
+3. Inspect the trend by switching metric and moving across the chart to see one day in detail.
+4. Find where traffic comes from by selecting a channel to highlight it in the quality table, then check the device split.
+5. Act on top pages by searching and sorting them, then reading insight notes written from the computed numbers. All figures are sample data.
+
+Usability touches include a sticky section bar showing the current range, arrow key chart inspection with a written day readout, clear search with a result count, and sort buttons that announce their state.
+
 ## Key features
 
 1. Six key number cards covering visitors, sessions, conversions, conversion rate, bounce rate and average session length, each with a change indicator against the previous period.
