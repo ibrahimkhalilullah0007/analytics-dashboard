@@ -42,9 +42,10 @@ The app builds a deterministic sample dataset of 180 daily records in code. Each
 2. Install the packages with `npm install`.
 3. Start the local site with `npm run dev`.
 4. Open the local address that the terminal prints.
-5. Check the code with `npm run lint` and `npm run format:check`.
-6. Build for production with `npm run build`.
-7. Preview the production build with `npm run preview`.
+5. Run the automated tests with `npm test`.
+6. Check the code with `npm run lint` and `npm run format:check`.
+7. Build for production with `npm run build`.
+8. Preview the production build with `npm run preview`.
 
 ## What it proves to an employer
 
@@ -53,6 +54,24 @@ The app builds a deterministic sample dataset of 180 daily records in code. Each
 3. Derived state handled cleanly, so one date range choice updates the whole page.
 4. Search and sorting over tabular data with a helpful empty state.
 5. Clear communication of numbers through insight notes a client can act on.
+
+## Architecture
+
+1. `src/data.ts` holds the typed data model and the deterministic sample dataset generator. It defines channels, devices, page seeds and the daily record shape, then builds 180 days of internally consistent records where channel sessions sum to total sessions and device visitors sum to total visitors.
+2. `src/logic.ts` holds the pure aggregation logic with no rendering code. Period selection, summaries, channel and device breakdowns, page summaries, search, sorting, bucket grouping and period change calculations all live here, which keeps them directly unit testable.
+3. `src/App.tsx` holds the interface components and state. It reads the selected range, metric, search and sort choices, derives everything through the logic module, and renders hand written SVG charts.
+4. `src/styles.css` holds the design system. Colour, spacing, radius and shadow tokens sit at the top, and every component draws from them.
+5. `src/logic.test.ts` holds the Vitest unit tests. They cover dataset consistency, period selection, aggregation, change calculations, channel and device totals, page search and sorting, and bucket grouping.
+
+Key decisions, in plain terms. Derived numbers are never stored, they are always computed from the daily records, so the page cannot disagree with itself. Charts are SVG drawn in code rather than a chart library, which keeps the bundle light and shows the geometry work. The dataset is deterministic, so the same numbers appear on every load and tests can assert exact relationships.
+
+## Honest limitations
+
+This is a front end portfolio project with sample data, and it says so in the interface. There is no tracking script, no server and no real visitor data. A production version would collect events through a tracking snippet or a server side pipeline, store them in a database such as PostgreSQL or ClickHouse, protect the dashboard behind authentication, and serve aggregates through an API with caching. The aggregation shapes in the logic module are written so they could move behind that API without changing the interface contract.
+
+## Tests
+
+Run `npm test` for the Vitest unit suite, `npm run lint` for ESLint, `npm run format:check` for Prettier, and `npm run build` for the TypeScript check plus the production build.
 
 ## Sample data note
 

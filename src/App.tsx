@@ -1,11 +1,22 @@
 import { useMemo, useState } from "react";
 import type { MouseEvent } from "react";
-import { buildDataset, channelMeta, deviceMeta, pageSeeds } from "./data";
-import type { ChannelKey, DayRecord } from "./data";
+import { buildDataset } from "./data";
+import type { ChannelKey } from "./data";
+import {
+  changePercent,
+  filterAndSortPages,
+  groupBuckets,
+  selectPeriods,
+  summarise,
+  summariseChannels,
+  summariseDevices,
+  summarisePages,
+} from "./logic";
+import type { PageSortKey } from "./logic";
 
 type RangeKey = 7 | 30 | 90;
 type MetricKey = "visitors" | "sessions" | "conversions";
-type SortKey = "views" | "uniqueVisitors" | "conversions" | "conversionRate" | "bounceRate";
+type SortKey = PageSortKey;
 
 const rangeOptions: { value: RangeKey; label: string }[] = [
   { value: 7, label: "Last 7 days" },
@@ -38,30 +49,6 @@ function formatDuration(seconds: number): string {
   return minutes + "m " + String(rest).padStart(2, "0") + "s";
 }
 
-function changePercent(current: number, previous: number): number {
-  if (previous === 0) return 0;
-  return ((current - previous) / previous) * 100;
-}
-
-function summarise(records: DayRecord[]) {
-  const visitors = records.reduce((sum, record) => sum + record.visitors, 0);
-  const sessions = records.reduce((sum, record) => sum + record.sessions, 0);
-  const conversions = records.reduce((sum, record) => sum + record.conversions, 0);
-  const bounceRate =
-    sessions > 0 ? records.reduce((sum, record) => sum + record.bounceRate * record.sessions, 0) / sessions : 0;
-  const averageSeconds =
-    sessions > 0 ? records.reduce((sum, record) => sum + record.averageSeconds * record.sessions, 0) / sessions : 0;
-  return {
-    visitors,
-    sessions,
-    conversions,
-    bounceRate,
-    averageSeconds,
-    conversionRate: visitors > 0 ? (conversions / visitors) * 100 : 0,
-    sessionsPerVisitor: visitors > 0 ? sessions / visitors : 0,
-  };
-}
-
 function ChangeBadge({ value, invert = false }: { value: number; invert?: boolean }) {
   const positive = invert ? value <= 0 : value >= 0;
   const direction = value >= 0 ? "Up" : "Down";
@@ -85,76 +72,23 @@ export default function App() {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [focusedChannel, setFocusedChannel] = useState<ChannelKey | null>(null);
 
-  const current = useMemo(() => dataset.slice(dataset.length - range), [dataset, range]);
-  const previous = useMemo(() => dataset.slice(dataset.length - range * 2, dataset.length - range), [dataset, range]);
+  const { current, previous } = useMemo(() => selectPeriods(dataset, range), [dataset, range]);
   const totals = useMemo(() => summarise(current), [current]);
   const previousTotals = useMemo(() => summarise(previous), [previous]);
 
   const channels = useMemo(
-    () =>
-      channelMeta.map((channel) => {
-        const sessions = current.reduce((sum, record) => sum + record.channels[channel.key], 0);
-        const conversions = current.reduce((sum, record) => sum + record.channelConversions[channel.key], 0);
-        const previousSessions = previous.reduce((sum, record) => sum + record.channels[channel.key], 0);
-        return {
-          ...channel,
-          sessions,
-          conversions,
-          share: totals.sessions > 0 ? (sessions / totals.sessions) * 100 : 0,
-          conversionRate: sessions > 0 ? (conversions / sessions) * 100 : 0,
-          change: changePercent(sessions, previousSessions),
-        };
-      }),
+    () => summariseChannels(current, previous, totals.sessions),
     [current, previous, totals.sessions],
   );
 
-  const devices = useMemo(
-    () =>
-      deviceMeta.map((device) => {
-        const visitors = current.reduce((sum, record) => sum + record.devices[device.key], 0);
-        return {
-          ...device,
-          visitors,
-          share: totals.visitors > 0 ? (visitors / totals.visitors) * 100 : 0,
-        };
-      }),
-    [current, totals.visitors],
+  const devices = useMemo(() => summariseDevices(current, totals.visitors), [current, totals.visitors]);
+
+  const pages = useMemo(() => summarisePages(range, totals.sessions), [range, totals.sessions]);
+
+  const visiblePages = useMemo(
+    () => filterAndSortPages(pages, search, sortKey, sortDirection),
+    [pages, search, sortKey, sortDirection],
   );
-
-  const pages = useMemo(() => {
-    const shareTotal = pageSeeds.reduce((sum, page) => sum + page.share, 0);
-    const totalViews = Math.round(totals.sessions * 2.34);
-    return pageSeeds.map((page, index) => {
-      const rangeDrift = 1 + Math.sin((range + index * 7) / 9) * 0.035;
-      const views = Math.round(totalViews * (page.share / shareTotal) * rangeDrift);
-      const uniqueVisitors = Math.round(views * page.uniqueRatio);
-      const conversions = Math.round(uniqueVisitors * (page.conversionRate / 100));
-      return {
-        ...page,
-        views,
-        uniqueVisitors,
-        conversions,
-        computedRate: uniqueVisitors > 0 ? (conversions / uniqueVisitors) * 100 : 0,
-        share: totalViews > 0 ? (views / totalViews) * 100 : 0,
-      };
-    });
-  }, [range, totals.sessions]);
-
-  const visiblePages = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const filtered = pages.filter(
-      (page) =>
-        !query ||
-        page.path.toLowerCase().includes(query) ||
-        page.title.toLowerCase().includes(query) ||
-        page.section.toLowerCase().includes(query),
-    );
-    const valueFor = (page: (typeof pages)[number]) =>
-      sortKey === "conversionRate" ? page.computedRate : page[sortKey];
-    return [...filtered].sort((a, b) =>
-      sortDirection === "desc" ? valueFor(b) - valueFor(a) : valueFor(a) - valueFor(b),
-    );
-  }, [pages, search, sortKey, sortDirection]);
 
   const bestDay = useMemo(
     () => current.reduce((best, record) => (record.visitors > best.visitors ? record : best), current[0]),
@@ -214,20 +148,7 @@ export default function App() {
     setHoverIndex(Math.min(current.length - 1, Math.max(0, index)));
   }
 
-  const buckets = useMemo(() => {
-    const bucketSize = range === 7 ? 1 : range === 30 ? 5 : 10;
-    const grouped: { label: string; visitors: number; sessions: number; conversions: number }[] = [];
-    for (let index = 0; index < current.length; index += bucketSize) {
-      const slice = current.slice(index, index + bucketSize);
-      grouped.push({
-        label: slice[0].label,
-        visitors: slice.reduce((sum, record) => sum + record.visitors, 0),
-        sessions: slice.reduce((sum, record) => sum + record.sessions, 0),
-        conversions: slice.reduce((sum, record) => sum + record.conversions, 0),
-      });
-    }
-    return grouped;
-  }, [current, range]);
+  const buckets = useMemo(() => groupBuckets(current, range), [current, range]);
   const maxBucket = Math.max(...buckets.map((bucket) => bucket[metric]));
 
   const donutSegments = channels.map((channel, index) => {
