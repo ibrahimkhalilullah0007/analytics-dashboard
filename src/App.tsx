@@ -25,9 +25,9 @@ const rangeOptions: { value: RangeKey; label: string }[] = [
 ];
 
 const metricMeta: Record<MetricKey, { label: string; color: string }> = {
-  visitors: { label: "Visitors", color: "#4f46e5" },
-  sessions: { label: "Sessions", color: "#0891b2" },
-  conversions: { label: "Conversions", color: "#db2777" },
+  visitors: { label: "Visitors", color: "#a3e635" },
+  sessions: { label: "Sessions", color: "#6ee7b7" },
+  conversions: { label: "Conversions", color: "#fbbf24" },
 };
 
 function formatNumber(value: number): string {
@@ -308,7 +308,7 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="chartWrap">
+          <div className="chartWrap" key={String(range) + metric}>
             <svg
               viewBox={"0 0 " + chartWidth + " " + chartHeight}
               className="chart"
@@ -343,6 +343,7 @@ export default function App() {
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="trendLine"
               />
               {current
                 .filter((_, index) => index % Math.ceil(current.length / 7) === 0 || index === current.length - 1)
@@ -374,7 +375,7 @@ export default function App() {
                     cx={hoverPoint.x}
                     cy={hoverPoint.y}
                     r="7"
-                    fill="#ffffff"
+                    fill="#0a0f0d"
                     stroke={metricMeta[metric].color}
                     strokeWidth="4"
                   />
@@ -415,7 +416,7 @@ export default function App() {
           </div>
           <div className="donutWrap">
             <svg viewBox="0 0 220 220" className="donut" role="img" aria-label="Donut chart of traffic channels">
-              <circle cx="110" cy="110" r="80" fill="none" stroke="#eef2ff" strokeWidth="32" />
+              <circle cx="110" cy="110" r="80" fill="none" stroke="#1e2b23" strokeWidth="32" />
               {donutSegments.map((segment) => (
                 <circle
                   key={segment.key}
@@ -491,7 +492,7 @@ export default function App() {
                     width={barWidth}
                     height={height}
                     rx="9"
-                    fill={index % 2 === 0 ? metricMeta[metric].color : "#06b6d4"}
+                    fill={index % 2 === 0 ? metricMeta[metric].color : "#6ee7b7"}
                     opacity={index === buckets.length - 1 ? 1 : 0.82}
                   />
                   <text x={x + barWidth / 2} y={y - 9} textAnchor="middle" className="barValue">
@@ -649,7 +650,7 @@ export default function App() {
                           <div className="track small">
                             <div
                               className="fill"
-                              style={{ width: Math.min(100, page.share * 3.4) + "%", background: "#6366f1" }}
+                              style={{ width: Math.min(100, page.share * 3.4) + "%", background: "#a3e635" }}
                             />
                           </div>
                         </div>

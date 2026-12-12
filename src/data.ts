@@ -33,18 +33,18 @@ export type PageSeed = {
 };
 
 export const channelMeta: ChannelMeta[] = [
-  { key: "organic", name: "Organic search", color: "#6366f1", baseShare: 0.355, conversionBias: 1.08 },
-  { key: "direct", name: "Direct visits", color: "#06b6d4", baseShare: 0.205, conversionBias: 0.96 },
-  { key: "social", name: "Social media", color: "#ec4899", baseShare: 0.165, conversionBias: 0.72 },
-  { key: "referral", name: "Referral sites", color: "#f59e0b", baseShare: 0.105, conversionBias: 0.9 },
-  { key: "paid", name: "Paid campaigns", color: "#8b5cf6", baseShare: 0.11, conversionBias: 1.42 },
-  { key: "email", name: "Email campaigns", color: "#22c55e", baseShare: 0.06, conversionBias: 1.58 },
+  { key: "organic", name: "Organic search", color: "#a3e635", baseShare: 0.355, conversionBias: 1.08 },
+  { key: "direct", name: "Direct visits", color: "#6ee7b7", baseShare: 0.205, conversionBias: 0.96 },
+  { key: "social", name: "Social media", color: "#fbbf24", baseShare: 0.165, conversionBias: 0.72 },
+  { key: "referral", name: "Referral sites", color: "#2dd4bf", baseShare: 0.105, conversionBias: 0.9 },
+  { key: "paid", name: "Paid campaigns", color: "#84cc16", baseShare: 0.11, conversionBias: 1.42 },
+  { key: "email", name: "Email campaigns", color: "#34d399", baseShare: 0.06, conversionBias: 1.58 },
 ];
 
 export const deviceMeta: { key: DeviceKey; name: string; color: string }[] = [
-  { key: "mobile", name: "Mobile", color: "#6366f1" },
-  { key: "desktop", name: "Desktop", color: "#06b6d4" },
-  { key: "tablet", name: "Tablet", color: "#f59e0b" },
+  { key: "mobile", name: "Mobile", color: "#a3e635" },
+  { key: "desktop", name: "Desktop", color: "#6ee7b7" },
+  { key: "tablet", name: "Tablet", color: "#fbbf24" },
 ];
 
 export const pageSeeds: PageSeed[] = [
